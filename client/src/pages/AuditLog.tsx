@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 const actionTypeLabels: Record<string, { label: string; color: string; bgColor: string; icon: string }> = {
+  IMAGE_UPDATE: { label: "تحديث الصور", color: "text-teal-700", bgColor: "bg-teal-100", icon: "▧" },
   CONVERT_OUT: {label:"تحويل إلى نوع آخر",color:"text-violet-700",bgColor:"bg-violet-100",icon:"↔"},
   CONVERT_IN: {label:"وارد بالتحويل",color:"text-violet-700",bgColor:"bg-violet-100",icon:"↔"},
   CONVERT_REQUEST: {label:"طلب تحويل",color:"text-amber-700",bgColor:"bg-amber-100",icon:"↔"},
@@ -88,7 +89,7 @@ const fieldNameLabels: Record<string, string> = {
   fingerprintId: "رقم البصمة",
   nationalId: "رقم الهوية",
   phone: "الهاتف",
-  assetImagePath: "صورة الأصل",
+  assetImagePath: "صورة الأصل أو العهدة",
   invoiceImagePath: "صورة الفاتورة",
 };
 

@@ -388,7 +388,7 @@ const clearanceRouter = router({
         userAgent: ctx.req.headers["user-agent"] || undefined,
       });
 
-      return { success: true, id: Number(result[0].insertId), transferDocumentId: null, transferredCount: 0 };
+      return { success: true, id: Number(result[0].insertId), transferDocumentId: null, transferredCount: 0, custodyOfficerName: "" };
     }),
 
   // الحصول على بيانات براءة ذمة واحدة مع عهد وأصول الموظف
@@ -414,6 +414,7 @@ const clearanceRouter = router({
           record, assets: saved.assets, custody: saved.custody, nationalId: employeeData?.nationalId ?? null,
           departmentAlternates: saved.departmentAlternates, statements: saved.statements, signatures: saved.signatures,
           transferDocumentId: saved.transferDocumentId,
+          custodyOfficerName: saved.custodyOfficerName ?? "",
         };
       }
 
@@ -448,7 +449,7 @@ const clearanceRouter = router({
         custody: employeeCustody,
         nationalId: employeeData?.nationalId || null,
         departmentAlternates: (record.replacementData ?? {}) as Record<string, string>,
-        statements: null, signatures: null, transferDocumentId: null,
+        statements: null, signatures: null, transferDocumentId: null, custodyOfficerName: "",
       };
     }),
 

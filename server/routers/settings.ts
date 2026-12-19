@@ -5,7 +5,7 @@ import { createHierarchyRecord } from "../hierarchyCreation";
  */
 import { z } from "zod";
 import { and, eq, ne, or, sql, inArray } from "drizzle-orm";
-import { protectedProcedure, operatorProcedure, ownerProcedure, router } from "../_core/trpc";
+import { protectedProcedure, operatorProcedure, ownerProcedure, adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import {
   departments,
@@ -21,6 +21,7 @@ import {
   inventorySessions,
   users,
   appSettings,
+  auditLog,
 } from "../../drizzle/schema";
 import { logAuditAction } from "../security";
 import { TRPCError } from "@trpc/server";
@@ -467,6 +468,9 @@ async function ensureBrandingTable(db: any) {
       systemSubtitle varchar(200) NOT NULL DEFAULT 'نظام سحابي متكامل',
       logoUrl text,
       locationSequence int NOT NULL DEFAULT 0,
+      custodyOfficerName varchar(255) NOT NULL DEFAULT '',
+      handoverSequence int NOT NULL DEFAULT 0,
+      handoverYear varchar(4),
       updatedBy int,
       createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updatedAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -481,7 +485,10 @@ const brandingRouter = router({
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة" });
     await ensureBrandingTable(db);
-    const [row] = await db.select().from(appSettings).where(eq(appSettings.id, 1)).limit(1);
+    const [row] = await db.select({
+      id: appSettings.id, systemName: appSettings.systemName, systemSubtitle: appSettings.systemSubtitle,
+      logoUrl: appSettings.logoUrl, updatedBy: appSettings.updatedBy, createdAt: appSettings.createdAt, updatedAt: appSettings.updatedAt,
+    }).from(appSettings).where(eq(appSettings.id, 1)).limit(1);
     return row ?? {
       id: 1,
       systemName: "إدارة العهد والأصول",
@@ -531,6 +538,30 @@ const brandingRouter = router({
 // =============================================
 // تجميع الإعدادات
 // =============================================
+export const documentSettingsRouter = router({
+  get: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة" });
+    const [row] = await db.select({ custodyOfficerName: appSettings.custodyOfficerName }).from(appSettings).where(eq(appSettings.id, 1)).limit(1);
+    return { custodyOfficerName: row?.custodyOfficerName ?? "" };
+  }),
+  update: adminProcedure.input(z.object({ custodyOfficerName: z.string().trim().max(255) })).mutation(async ({ input, ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "قاعدة البيانات غير متاحة" });
+    await db.transaction(async tx => {
+      await ensureAppSettingsRow(tx);
+      const [before] = await tx.select({ custodyOfficerName: appSettings.custodyOfficerName }).from(appSettings).where(eq(appSettings.id, 1)).limit(1).for("update");
+      await tx.update(appSettings).set({ custodyOfficerName: input.custodyOfficerName, updatedBy: ctx.user.id }).where(eq(appSettings.id, 1));
+      await tx.insert(auditLog).values({
+        tableName: "app_settings", recordId: 1, actionType: "UPDATE", actionDescription: "تحديث اسم مسؤول العهد",
+        oldData: before ?? null, newData: input, performedBy: ctx.user.id, performedByName: ctx.user.name,
+        ipAddress: ctx.req.ip ?? null, userAgent: ctx.req.headers["user-agent"] ?? null,
+      });
+    });
+    return input;
+  }),
+});
+
 export const settingsRouter = router({
   departments: departmentsRouter,
   branches: branchesRouter,
@@ -538,4 +569,5 @@ export const settingsRouter = router({
   employees: employeesRouter,
   exclusionTypes: exclusionTypesRouter,
   branding: brandingRouter,
+  documents: documentSettingsRouter,
 });

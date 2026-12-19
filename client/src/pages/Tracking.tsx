@@ -37,6 +37,7 @@ const EVENT_CONFIG: Record<string, {
   CANCEL: {label:"إلغاء مسودة",icon:XCircle,color:"text-rose-700",bg:"bg-rose-50",border:"border-rose-200",dot:"bg-rose-500"},
   INVENTORY: {label:"جرد",icon:Box,color:"text-cyan-700",bg:"bg-cyan-50",border:"border-cyan-200",dot:"bg-cyan-500"},
   ATTACH: {label:"مرفق لاحق",icon:FileText,color:"text-violet-700",bg:"bg-violet-50",border:"border-violet-200",dot:"bg-violet-500"},
+  IMAGE_UPDATE: {label:"تحديث الصور",icon:FileText,color:"text-teal-700",bg:"bg-teal-50",border:"border-teal-200",dot:"bg-teal-500"},
   DOCUMENT: {label:"وثيقة",icon:FileText,color:"text-blue-700",bg:"bg-blue-50",border:"border-blue-200",dot:"bg-blue-500"},
   CREATE: {
     label: "إضافة جديدة",
@@ -370,6 +371,7 @@ export default function Tracking() {
     { key: "ALL", label: "الكل" },
     { key: "CREATE", label: "إضافة" },
     { key: "UPDATE", label: "تحديث" },
+    { key: "IMAGE_UPDATE", label: "تحديث الصور" },
     { key: "TRANSFER", label: "نقل" },
     { key: "EXCLUDE", label: "استبعاد" },
     {key:"WARRANTY",label:"استبدال بالضمان"},{key:"WARRANTY_REQUEST",label:"طلب ضمان"},{key:"WARRANTY_EDIT",label:"تعديل مسودة الضمان"},{key:"WARRANTY_SUBMIT",label:"تقديم طلب الضمان"},{key:"WARRANTY_REVIEW",label:"مراجعة طلب الضمان"},{key:"WARRANTY_CANCEL",label:"إلغاء طلب الضمان"},{key:"APPROVE",label:"اعتماد"},{key:"REVIEW",label:"طلب تصحيح"},{key:"CANCEL",label:"إلغاء مسودة"},{key:"INVENTORY",label:"جرد"},{key:"ATTACH",label:"مرفقات"},{key:"DOCUMENT",label:"وثائق"},

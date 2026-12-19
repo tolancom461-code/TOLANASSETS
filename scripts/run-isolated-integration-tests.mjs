@@ -9,6 +9,7 @@ import path from 'node:path';
 const root=path.resolve('qa-results/ui-full-cycle'),stamp=new Date().toISOString().replace(/[:.]/g,'-');
 const run=path.join(root,`isolated-13-${stamp}`);mkdirSync(run,{recursive:true});
 const fieldHelp=process.argv.includes('--field-help');
+const handover=process.argv.includes('--handover');
 const sourceUrl=process.env.DATABASE_URL;if(!sourceUrl)throw Error('DATABASE_URL required');
 const original=new URL(sourceUrl),sourceName=decodeURIComponent(original.pathname.slice(1));
 const schemaName=`tolan_qa13_${Date.now()}_${randomBytes(4).toString('hex')}`;
@@ -106,9 +107,9 @@ try{
  const output=path.join(run,'vitest-results.json'),log=path.join(run,'vitest-output.log');let chunks='';
  // The child cannot connect to the source application, even if a database mock is missed.
  const blockedSource=new URL('mysql://unavailable:unavailable@127.0.0.1:1/'+encodeURIComponent(sourceName));
- const env={...process.env,DATABASE_URL:blockedSource.toString(),TEST_DATABASE_URL:target.toString(),RUN_BACKUP_DB_TESTS:'1',RUN_EXCLUSION_DB_TESTS:'1',RUN_HISTORY_DB_TESTS:'1',RUN_WARRANTY_DB_TESTS:'1',RUN_FIELD_HELP_DB_TESTS:fieldHelp?'1':'0'};
- const files=['server/backup.integration.test.ts','server/exclusions.integration.test.ts','server/history.integration.test.ts','server/warranty.integration.test.ts',...(fieldHelp?['server/fieldHelp.integration.test.ts']:[])];
- result.expectedTests=fieldHelp?16:13;
+ const env={...process.env,DATABASE_URL:blockedSource.toString(),TEST_DATABASE_URL:target.toString(),RUN_BACKUP_DB_TESTS:'1',RUN_EXCLUSION_DB_TESTS:'1',RUN_HISTORY_DB_TESTS:'1',RUN_WARRANTY_DB_TESTS:'1',RUN_FIELD_HELP_DB_TESTS:fieldHelp?'1':'0',RUN_HANDOVER_DB_TESTS:handover?'1':'0'};
+ const files=handover?['server/handover.integration.test.ts']:['server/backup.integration.test.ts','server/exclusions.integration.test.ts','server/history.integration.test.ts','server/warranty.integration.test.ts',...(fieldHelp?['server/fieldHelp.integration.test.ts']:[])];
+ result.expectedTests=handover?2:fieldHelp?16:13;
  const exitCode=await new Promise((resolve,reject)=>{
   const child=spawn(process.execPath,[path.resolve('node_modules/vitest/vitest.mjs'),'run',...files,'--no-file-parallelism','--maxWorkers=1','--testTimeout=90000','--hookTimeout=120000','--reporter=default','--reporter=json',`--outputFile=${output}`],{cwd:process.cwd(),env,windowsHide:true,stdio:['ignore','pipe','pipe']});
   child.stdout.on('data',b=>{const s=safeError(b.toString());chunks+=s;process.stdout.write(s);});
@@ -139,6 +140,6 @@ finally{
  await source?.end();result.completedAt=new Date().toISOString();
  if(!result.sourceUnchanged||!result.temporarySchemaRemoved)result.status='FAIL';
  writeFileSync(path.join(run,'summary.json'),JSON.stringify(result,null,2));
- writeFileSync(path.join(root,fieldHelp?'field-help-isolated-latest.json':'isolated-integration-latest.json'),JSON.stringify(result,null,2));
+ writeFileSync(path.join(root,handover?'handover-isolated-latest.json':fieldHelp?'field-help-isolated-latest.json':'isolated-integration-latest.json'),JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));process.exitCode=result.status==='PASS'?0:1;
 }

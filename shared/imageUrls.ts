@@ -1,3 +1,6 @@
+export const canEditApprovedImages = (status: string) =>
+  ["ACTIVE", "EXCLUDED_PARTIAL", "TRANSFERRED"].includes(status);
+
 /** Persisted uploads use either an HTTP URL or the application's file route. */
 export function isStoredImageUrl(value: string): boolean {
   if (!value || /[\s"'<>\\]/.test(value)) return false;

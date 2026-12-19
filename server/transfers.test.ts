@@ -135,6 +135,7 @@ describe("Historical transfer integrity", () => {
     beforeEach(() => {
       const rows = state.db.rows();
       rows.employees[0].departmentId = 999;
+      rows.app_settings = [{ id: 1, custodyOfficerName: "مسؤول عهد الوثائق" }];
       rows.employees.push({ id: 30, fullName: "مستلم القسم الآخر" });
       rows.custody_items.push({ ...rows.custody_items[0], id: 2, departmentId: 200, locationId: 2000, quantity: 6, excludedQuantity: 1, warrantyReplacedQuantity: 2 });
       rows.assets.push(
@@ -266,6 +267,7 @@ describe("Historical transfer integrity", () => {
       expect(saved.custody).toHaveLength(2);
       expect(saved.departmentAlternates).toEqual({ "100": "المسؤول الجديد", "200": "مستلم القسم الآخر" });
       expect(saved.transferDocumentId).toBe(4);
+      expect(saved.custodyOfficerName).toBe("مسؤول عهد الوثائق");
       await expect(clearance.create(input)).resolves.toMatchObject(result);
       expect(rows.clearance_records).toHaveLength(1);
       expect(rows.asset_transfers).toHaveLength(3);

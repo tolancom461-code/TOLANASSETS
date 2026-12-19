@@ -236,6 +236,7 @@ function ClearanceWizard() {
           custody: reportInventory(groups, "custody"),
           departmentAlternates: alternateNames,
           clearanceCode: code,
+          custodyOfficerName: result.custodyOfficerName,
         }, printWindow);
       }
       toast.success(result.transferredCount
@@ -817,6 +818,7 @@ function ClearanceManagement() {
         custody: reportInventory(reportGroups, "custody"),
         departmentAlternates: selectedClearanceData.departmentAlternates,
         clearanceCode: rec.clearanceCode,
+        custodyOfficerName: selectedClearanceData.custodyOfficerName,
       });
       toast.success("جاري فتح نافذة الطباعة...");
     } catch (e) {

@@ -9,6 +9,7 @@ import { operatorProcedure } from "./_core/trpc";
 import { getDb } from "./db";
 import { operationalFinanceLock, protectFinancialHistoryForEntities } from "./financialOperationalGuard";
 import { historyAudit } from "./history";
+import { readDocumentIdentity } from "./documentIdentity";
 
 type TransferKind = "asset" | "custody";
 type TransferEntity = typeof assets.$inferSelect | typeof custodyItems.$inferSelect;
@@ -253,6 +254,7 @@ export async function executeReviewedTotalTransfer(
 
   const transferIds = rows.map(row => row.transferId);
   const quantityMoved = rows.reduce((sum, row) => sum + row.quantity, 0);
+  const { custodyOfficerName } = await readDocumentIdentity(tx);
   const [document] = await tx.insert(archiveDocuments).values({
     entityType: "total_transfer",
     operationType: "نقل كلي",
@@ -265,7 +267,7 @@ export async function executeReviewedTotalTransfer(
     snapshot: {
       version: 1, eventType: "TOTAL_TRANSFER", performedBy: ctx.user.id, performedByName: ctx.user.name,
       recordedAt: new Date().toISOString(),
-      newData: { fromEmployeeName: scope.employee.fullName, clearanceCode, rows, quantityMoved },
+      newData: { fromEmployeeName: scope.employee.fullName, clearanceCode, rows, quantityMoved, custodyOfficerName },
     },
   });
   return { count: rows.length, quantityMoved, transferIds, documentId: Number(document.insertId), recipientNames };

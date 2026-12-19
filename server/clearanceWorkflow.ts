@@ -5,6 +5,7 @@ import { auditLog, clearanceRecords, employees } from "../drizzle/schema";
 import { isPermanentClearance } from "../shared/clearance";
 import type { TrpcContext } from "./_core/context";
 import { operationalFinanceLock } from "./financialOperationalGuard";
+import { readDocumentIdentity } from "./documentIdentity";
 import { executeReviewedTotalTransfer, readTotalTransferScope, transferItem, transferReviewInput, type TransferTx } from "./transferWorkflow";
 
 const rowSchema = z.object({
@@ -26,6 +27,7 @@ export const clearanceReviewInput = z.object({
 
 const storedSnapshot = z.object({
   version: z.literal(1),
+  custodyOfficerName: z.string().optional(),
   assets: z.array(rowSchema),
   custody: z.array(rowSchema),
   departmentAlternates: z.record(z.string(), z.string()),
@@ -87,7 +89,7 @@ export async function saveReviewedClearance(
   if (existing) {
     const saved = readClearanceSnapshot(existing.replacementData);
     if (saved && existing.employeeId === input.employeeId && existing.reason === input.reason && existing.createdBy === ctx.user.id) {
-      return { success: true, id: existing.id, transferDocumentId: saved.transferDocumentId, transferredCount: saved.transferDocumentId ? saved.assets.length + saved.custody.length : 0 };
+      return { success: true, id: existing.id, transferDocumentId: saved.transferDocumentId, transferredCount: saved.transferDocumentId ? saved.assets.length + saved.custody.length : 0, custodyOfficerName: saved.custodyOfficerName ?? "" };
     }
     throw new TRPCError({ code: "CONFLICT", message: "رقم براءة الذمة مستخدم بالفعل." });
   }
@@ -129,6 +131,7 @@ export async function saveReviewedClearance(
     departmentAlternates = Object.fromEntries([...recipients].map(([key, id]) => [key, names.get(id)!]));
   }
 
+  const { custodyOfficerName } = await readDocumentIdentity(tx);
   const [result] = await tx.insert(clearanceRecords).values({
     clearanceCode: input.clearanceCode,
     employeeId: input.employeeId,
@@ -139,7 +142,7 @@ export async function saveReviewedClearance(
     htmlFilePath: input.htmlFilePath || null,
     status: "ACTIVE",
     replacementData: {
-      version: 1, assets, custody, departmentAlternates, transferDocumentId,
+      version: 1, assets, custody, departmentAlternates, transferDocumentId, custodyOfficerName,
       statements: input.review.statements, signatures: input.review.signatures,
     } satisfies z.infer<typeof storedSnapshot>,
     createdBy: ctx.user.id,
@@ -156,6 +159,6 @@ export async function saveReviewedClearance(
     ipAddress: ctx.req.ip ?? null,
     userAgent: ctx.req.headers["user-agent"] ?? null,
   });
-  return { success: true, id: clearanceId, transferDocumentId, transferredCount };
+  return { success: true, id: clearanceId, transferDocumentId, transferredCount, custodyOfficerName };
 }
 

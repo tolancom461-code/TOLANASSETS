@@ -1,4 +1,6 @@
 import { isDisplayImageUrl, isStoredImageUrl } from "@shared/imageUrls";
+import { parseHandoverSnapshot } from "@shared/handover";
+import { generateHandoverReport } from "./handoverReport";
 
 export const escapeHistoryHtml = (value: unknown) => String(value ?? "—").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]!));
 const labels: Record<string, string> = { entityName: "اسم السجل", assetName: "اسم الأصل", name: "الاسم", entityCode: "رقم السجل", assetCode: "رقم الأصل", code: "الرقم",
@@ -35,6 +37,8 @@ function totalTransferTable(data: { fromEmployeeName?: string; clearanceCode?: s
 
 export function generateArchiveReport(doc: any) {
   const snapshot = snapshotOf(doc);
+  const handover = parseHandoverSnapshot(snapshot);
+  if (handover) return generateHandoverReport(handover.newData);
   const data = snapshot?.newData || {};
   const transferTable = snapshot?.eventType === "TOTAL_TRANSFER" && Array.isArray(data.rows) ? totalTransferTable(data) : null;
   const historical = { ...(data.entitySnapshot || {}), ...(data.transferSnapshot || {}), ...data };
@@ -60,7 +64,9 @@ export function generateArchiveReport(doc: any) {
     ${transferTable ?? (snapshot ? `<table>${rows}</table>${beforeRows ? `<h3>التغير المسجل في الحدث</h3><table><tr><th>الحقل</th><th>قبل</th><th>بعد</th></tr>${beforeRows}</table>` : ""}` : '<p class="note">لا توجد نسخة بيانات تاريخية كاملة لهذه الوثيقة القديمة. يعرض التقرير المعلومات المحفوظة فقط.</p>')}
     ${financialHtml}${doc.notes && !snapshot ? `<p>${escapeHistoryHtml(doc.notes)}</p>` : ""}<div class="images">${images.map(url => `<img src="${escapeHistoryHtml(url.startsWith('/') ? window.location.origin + url : url)}" alt="مرفق محفوظ وقت الحدث">`).join("")}</div>
     ${Array.isArray(data.documents) ? data.documents.filter((file: any) => file && typeof file.url === "string" && isStoredImageUrl(file.url)).map((file: any) => `<p><a href="${escapeHistoryHtml(file.url)}" target="_blank" rel="noopener noreferrer">${escapeHistoryHtml(file.name)}</a></p>`).join("") : ""}
-    ${doc.filePath && isStoredImageUrl(doc.filePath) ? `<p><a href="${escapeHistoryHtml(doc.filePath)}" target="_blank" rel="noopener noreferrer">فتح الملف الأصلي</a></p>` : ""}<p class="note">وثيقة تاريخية ثابتة؛ لا تُستبدل ببيانات السجل الحالية.</p><button onclick="window.print()">طباعة</button></body></html>`;
+    ${doc.filePath && isStoredImageUrl(doc.filePath) ? `<p><a href="${escapeHistoryHtml(doc.filePath)}" target="_blank" rel="noopener noreferrer">فتح الملف الأصلي</a></p>` : ""}
+    ${data.custodyOfficerName ? `<div style="margin-top:32px;break-inside:avoid"><p>اسم مسؤول العهد: ${escapeHistoryHtml(data.custodyOfficerName)}</p><p style="margin-top:36px">التوقيع: ____________________</p></div>` : ""}
+    <p class="note">وثيقة تاريخية ثابتة؛ لا تُستبدل ببيانات السجل الحالية.</p><button onclick="window.print()">طباعة</button></body></html>`;
 }
 export function openArchiveReport(doc: any) { const tab = window.open("", "_blank"); if (tab) { tab.document.write(generateArchiveReport(doc)); tab.document.close(); } }
 export async function openArchiveReportAsync(load:()=>Promise<any>) {

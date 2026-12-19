@@ -1,4 +1,3 @@
-import { escapeHtml } from "@shared/html";
 import { canApprove as hasApprovalRole, canOperate as hasOperatorRole } from "@shared/roles";
 import { remainingQuantity } from "@shared/inventoryQuantity";
 import { canSelectConversion } from "@shared/inventoryConversion";
@@ -7,7 +6,9 @@ import InventoryConversion, { InventoryConversionLinks } from "@/components/Inve
  * Design: Calm Luxury - إدارة الأصول
  * مربوطة بالـ API الحقيقي عبر tRPC
  */
-import { openArchiveReport } from "@/lib/archiveReport";
+import HandoverPrintButton from "@/components/HandoverPrintButton";
+import InventoryImages, { ImageManagerButton } from "@/components/InventoryImages";
+import { canEditApprovedImages } from "@shared/imageUrls";
 import DashboardLayout from "@/components/DashboardLayout";
 import DataTable from "@/components/DataTable";
 import StatusBadge from "@/components/StatusBadge";
@@ -38,7 +39,6 @@ import {
   ImageIcon,
   Loader2,
   Plus,
-  Printer,
   Receipt,
   Trash2,
   Upload,
@@ -191,15 +191,13 @@ export default function Assets() {
 
   const [showAdd, setShowAdd] = useState(false);
   const [showView, setShowView] = useState<any>(null);
+  const [imageRecordId, setImageRecordId] = useState<number | null>(null);
   const [editingAsset, setEditingAsset] = useState<any>(null);
   const [form, setForm] = useState<AssetFormData>({ ...emptyForm });
   const formBranches = branches.filter((b: any) => !form.location || String(b.locationId) === form.location);
   const formDepartments = departments.filter((d: any) => !form.branch || String(d.branchId) === form.branch);
   // الموظف المستلم مستقل عن القسم الوظيفي؛ قسم وموقع الأصل/العهدة يخصان العنصر نفسه.
   const formEmployees = employees;
-  const [savedData, setSavedData] = useState<AssetFormData | null>(null);
-  const [documentCode, setDocumentCode] = useState("");
-  const [saveDate, setSaveDate] = useState("");
   const [assetImagePreview, setAssetImagePreview] = useState<string | null>(null);
   const [invoiceImagePreview, setInvoiceImagePreview] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -208,20 +206,6 @@ export default function Assets() {
   // روابط الصور المرفوعة إلى S3
   const [uploadedAssetImageUrl, setUploadedAssetImageUrl] = useState<string | null>(null);
   const [uploadedInvoiceImageUrl, setUploadedInvoiceImageUrl] = useState<string | null>(null);
-
-  // طباعة من الأرشيف
-  const [archivePrintId, setArchivePrintId] = useState<number | null>(null);
-  const { data: archiveDocForPrint } = trpc.records.archive.getByEntity.useQuery(
-    { entityType: "asset", entityId: archivePrintId! },
-    { enabled: archivePrintId !== null }
-  );
-  // عند جلب بيانات الأرشيف، طباعة الوثيقة
-  const prevArchivePrintId = useRef<number | null>(null);
-  if (archivePrintId !== null && archiveDocForPrint !== undefined && archivePrintId !== prevArchivePrintId.current) {
-    prevArchivePrintId.current = archivePrintId;
-    if (archiveDocForPrint) openArchiveReport(archiveDocForPrint); else toast.warning("لا توجد وثيقة محفوظة لهذا السجل");
-    setTimeout(() => setArchivePrintId(null), 100);
-  }
 
   const assetImageRef = useRef<HTMLInputElement>(null);
   const invoiceImageRef = useRef<HTMLInputElement>(null);
@@ -333,12 +317,7 @@ export default function Assets() {
         invoiceImagePath: invoiceImageUrl,
       });
 
-      const code = `DOC-AST-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
-      const date = new Date().toLocaleDateString("ar-SA", { year: "numeric", month: "2-digit", day: "2-digit" });
-      setDocumentCode(code);
-      setSaveDate(date);
       setForm((f) => ({ ...f, asset_code: "" }));
-      setSavedData(null);
       toast.success(
         <div className="space-y-1">
           <p className="font-bold">تم حفظ المسودة بنجاح</p>
@@ -440,91 +419,12 @@ export default function Assets() {
     setInvoiceImagePreview(asset.invoiceImagePath || null);
     setUploadedAssetImageUrl(asset.assetImagePath || null);
     setUploadedInvoiceImageUrl(asset.invoiceImagePath || null);
-    setSavedData(null);
     setShowAdd(true);
-  };
-
-  const handlePrint = () => {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow || !savedData) return;
-
-    const empName = employees.find((e) => String(e.id) === savedData.assigned_to)?.fullName || savedData.assigned_to || "-";
-    const deptName = departments.find((d) => String(d.id) === savedData.department)?.name || savedData.department || "-";
-    const locName = locations_.find((l) => String(l.id) === savedData.location)?.name || savedData.location || "-";
-
-    // إضافة الصور في الطباعة
-    const assetImgHtml = uploadedAssetImageUrl
-      ? `<div class="image-section"><h3>صورة الأصل</h3><img src="${escapeHtml(uploadedAssetImageUrl)}" alt="صورة الأصل" /></div>`
-      : "";
-    const invoiceImgHtml = uploadedInvoiceImageUrl
-      ? `<div class="image-section"><h3>صورة الفاتورة</h3><img src="${escapeHtml(uploadedInvoiceImageUrl)}" alt="صورة الفاتورة" /></div>`
-      : "";
-
-    const html = `
-    <html lang="ar" dir="rtl">
-    <head>
-      <meta charset="utf-8">
-      <title>كشف إضافة أصل جديد - ${escapeHtml(documentCode)}</title>
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Tajawal', Arial, sans-serif; background: #fff; color: #1a1a2e; margin: 40px; direction: rtl; }
-        .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 3px solid #0d9488; margin-bottom: 20px; }
-        .header .date { color: #64748b; font-size: 13px; }
-        .header .doc-code { background: #f0fdfa; color: #0d9488; padding: 4px 12px; border-radius: 6px; font-weight: 700; font-size: 13px; }
-        h2 { color: #0d9488; text-align: center; margin: 16px 0; font-size: 20px; }
-        table { width: 100%; border-collapse: collapse; margin: 16px 0; }
-        th, td { border: 1px solid #e2e8f0; padding: 10px 14px; text-align: right; font-size: 14px; }
-        th { background: #f8fafc; color: #64748b; font-weight: 700; width: 30%; }
-        td { color: #1a1a2e; }
-        .image-section { margin: 20px 0; text-align: center; }
-        .image-section h3 { color: #0d9488; font-size: 16px; margin-bottom: 10px; }
-        .image-section img { max-width: 400px; max-height: 300px; border: 2px solid #e2e8f0; border-radius: 8px; }
-        .signatures { margin-top: 40px; }
-        .signatures table { border: none; }
-        .signatures td { border: none; text-align: center; font-weight: 700; color: #64748b; }
-        .signatures .line { border-top: 1px solid #94a3b8; margin-top: 40px; width: 80%; margin-inline: auto; }
-        .footer { text-align: center; margin-top: 30px; color: #94a3b8; font-size: 11px; }
-        @media print { body { margin: 20px; } }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div class="doc-code">${escapeHtml(documentCode)}</div>
-        <div class="date">${escapeHtml(saveDate)}</div>
-      </div>
-      <h2>كشف إضافة أصل جديد</h2>
-      <table>
-        <tr><th>اسم الأصل</th><td>${escapeHtml(savedData.asset_name)}</td></tr>
-        <tr><th>رمز الأصل</th><td>${escapeHtml(savedData.asset_code)}</td></tr>
-        <tr><th>الكمية</th><td>${escapeHtml(savedData.quantity)}</td></tr>
-        <tr><th>قيمة الأصل</th><td>${escapeHtml(savedData.asset_value ? Number(savedData.asset_value).toLocaleString("ar-SA") + " ر.س" : "-")}</td></tr>
-        <tr><th>اسم المستلم</th><td>${escapeHtml(empName)}</td></tr>
-        <tr><th>القسم</th><td>${escapeHtml(deptName)}</td></tr>
-        <tr><th>موقع الأصل</th><td>${escapeHtml(locName)}</td></tr>
-        <tr><th>حالة الأصل</th><td>${escapeHtml(savedData.condition)}</td></tr>
-        <tr><th>ملاحظات</th><td>${escapeHtml(savedData.notes || "-")}</td></tr>
-      </table>
-      ${assetImgHtml}
-      ${invoiceImgHtml}
-      <div class="signatures">
-        <table><tr>
-          <td>مسؤول العهد<div class="line"></div></td>
-          <td>الإدارة العليا<div class="line"></div></td>
-        </tr></table>
-      </div>
-      <div class="footer">المستند رقم: ${escapeHtml(documentCode)} | تاريخ: ${escapeHtml(saveDate)}</div>
-    </body></html>`;
-    printWindow.document.write(html);
-    printWindow.document.close();
   };
 
   const resetForm = () => {
     setForm({ ...emptyForm });
-    setSavedData(null);
     setEditingAsset(null);
-    setDocumentCode("");
-    setSaveDate("");
     setAssetImagePreview(null);
     setInvoiceImagePreview(null);
     setUploadedAssetImageUrl(null);
@@ -589,7 +489,7 @@ export default function Assets() {
           </div>
           <div className="flex items-center gap-2">
             <AssetsExcelButtons />
-            <Button size="sm" className="h-8 text-xs gap-1.5" onClick={() => { setForm({ ...emptyForm }); setEditingAsset(null); setSavedData(null); setAssetImagePreview(null); setInvoiceImagePreview(null); setUploadedAssetImageUrl(null); setUploadedInvoiceImageUrl(null); setShowAdd(true); }}>
+            <Button size="sm" className="h-8 text-xs gap-1.5" onClick={() => { setForm({ ...emptyForm }); setEditingAsset(null); setAssetImagePreview(null); setInvoiceImagePreview(null); setUploadedAssetImageUrl(null); setUploadedInvoiceImageUrl(null); setShowAdd(true); }}>
               <Plus className="w-3.5 h-3.5" />
               إضافة أصل
             </Button>
@@ -615,9 +515,10 @@ export default function Assets() {
             {canOperate && a.status === "DRAFT" && (<button onClick={(e) => { e.stopPropagation(); startEdit(a); }} className="w-7 h-7 rounded-md hover:bg-muted flex items-center justify-center transition-colors" title="تعديل">
               <Edit className="w-3.5 h-3.5 text-muted-foreground" />
             </button>)}
-            {a.status !== "DRAFT" && a.status !== "CANCELLED" && (<button onClick={(e) => { e.stopPropagation(); prevArchivePrintId.current = null; setArchivePrintId(a.id); }} className="w-7 h-7 rounded-md hover:bg-teal-50 flex items-center justify-center transition-colors" title="طباعة من الأرشيف">
-              <Printer className="w-3.5 h-3.5 text-teal-600" />
-            </button>)}
+            {canOperate && <HandoverPrintButton entityType="asset" record={a} />}
+            {canOperate && canEditApprovedImages(a.status) && (
+              <ImageManagerButton open={() => setImageRecordId(a.id)} />
+            )}
             <button onClick={(e) => { e.stopPropagation(); setLocation(`/tracking?type=asset&id=${a.id}&name=${encodeURIComponent(a.assetName)}&code=${encodeURIComponent(a.assetCode || '')}`); }} className="w-7 h-7 rounded-md hover:bg-violet-50 flex items-center justify-center transition-colors" title="عرض التتبع">
               <Activity className="w-3.5 h-3.5 text-violet-500" />
             </button>
@@ -674,15 +575,21 @@ export default function Assets() {
               )}
 
               {/* عرض الصور المحفوظة */}
-              {(showView.assetImagePath || showView.invoiceImagePath) && (
+              {(showView.assetImagePath || showView.invoiceImagePath || (canOperate && canEditApprovedImages(showView.status))) && (
                 <div className="border border-border rounded-xl overflow-hidden">
-                  <div className="bg-muted/50 px-4 py-2.5 border-b border-border">
+                  <div className="flex items-center justify-between bg-muted/50 px-4 py-2.5 border-b border-border">
                     <h3 className="text-sm font-bold flex items-center gap-2">
                       <Camera className="w-4 h-4 text-primary" />
                       المرفقات
                     </h3>
+                    {canOperate && canEditApprovedImages(showView.status) && (
+                      <ImageManagerButton inline open={() => setImageRecordId(showView.id)} />
+                    )}
                   </div>
                   <div className="p-4 grid grid-cols-2 gap-4">
+                    {!showView.assetImagePath && !showView.invoiceImagePath && (
+                      <p className="col-span-2 text-xs text-muted-foreground">لا توجد صور مرفقة.</p>
+                    )}
                     {showView.assetImagePath && (
                       <div className="space-y-2">
                         <span className="text-xs font-bold text-muted-foreground">صورة الأصل</span>
@@ -712,6 +619,14 @@ export default function Assets() {
           )}
         </DialogContent>
       </Dialog>
+
+      {canOperate && imageRecordId !== null && (
+        <InventoryImages kind="asset" id={imageRecordId} close={() => setImageRecordId(null)}
+          saved={images => {
+            if (showView?.id === imageRecordId) setShowView({ ...showView, ...images });
+          }}
+        />
+      )}
 
       {/* Image Preview Dialog */}
       <Dialog open={!!imagePreviewUrl} onOpenChange={() => setImagePreviewUrl(null)}>

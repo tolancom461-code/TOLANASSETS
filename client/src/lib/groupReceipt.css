@@ -1,0 +1,288 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+:root {
+  --green: #08685e;
+  --muted: #475e69;
+  --rule: #cbdad9;
+  --light: #edf5f3;
+}
+body {
+  margin: 0;
+  color: #172f39;
+  background: #e6ebed;
+  font:
+    11pt/1.25 Dubai,
+    Tahoma,
+    Arial,
+    sans-serif;
+}
+section {
+  position: relative;
+  width: 210mm;
+  height: 296mm;
+  margin: 0 auto;
+  padding: 10mm 12mm;
+  background: white;
+  overflow-wrap: anywhere;
+}
+section + section {
+  break-before: page;
+  margin-top: 12px;
+}
+bdi {
+  font:
+    0.94em Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+header,
+.brand,
+.title,
+.recipient,
+.sum,
+footer,
+.line,
+.signatures {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+}
+header,
+.title,
+.sum,
+footer {
+  justify-content: space-between;
+}
+header {
+  min-height: 14mm;
+  border-bottom: 0.55mm solid var(--green);
+  padding-bottom: 2.8mm;
+}
+.brand {
+  font-size: 16pt;
+  color: var(--green);
+}
+.brand img {
+  width: 12mm;
+  height: 11mm;
+  object-fit: contain;
+}
+.date {
+  font-size: 9pt;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.date b {
+  display: block;
+  color: var(--green);
+  font-size: 10pt;
+}
+.title {
+  min-height: 15mm;
+}
+h1 {
+  margin: 0;
+  font-size: 20pt;
+}
+.title span {
+  font-size: 10pt;
+  color: var(--green);
+}
+.recipient {
+  min-height: 16mm;
+  background: #f4f7f7;
+  padding: 2mm 3mm;
+  margin-bottom: 4mm;
+}
+.recipient div {
+  flex: 1;
+  min-width: 0;
+}
+.recipient div:first-child {
+  flex: 1.4;
+}
+.recipient div + div {
+  border-right: 0.24mm solid var(--rule);
+  padding-right: 3mm;
+}
+small {
+  display: block;
+  color: var(--muted);
+  font-size: 9pt;
+}
+.recipient b {
+  display: block;
+  margin-top: 0.7mm;
+  font-size: 10.7pt;
+}
+table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: center;
+}
+tr,
+figure,
+.end {
+  break-inside: avoid;
+}
+th,
+td {
+  padding: 1mm 0.7mm;
+  vertical-align: middle;
+}
+th {
+  font-size: 9.7pt;
+  background: var(--light);
+  color: #164d47;
+  height: 9mm;
+  border-bottom: 0.35mm solid #97bfb8;
+  border-top: 0.25mm solid #b5d2ce;
+}
+td {
+  height: 11mm;
+  border-bottom: 0.22mm solid var(--rule);
+  font-size: 10pt;
+}
+.photos td {
+  height: 15.8mm;
+}
+td img {
+  width: 100%;
+  height: 13.5mm;
+  display: block;
+  object-fit: contain;
+}
+.item {
+  text-align: right;
+  padding-right: 1mm;
+  font-size: 10.5pt;
+}
+.item small {
+  font-size: 8.5pt;
+  margin-top: 0.7mm;
+}
+.notes {
+  white-space: pre-line;
+}
+.compact th,
+.compact td {
+  font-size: 9pt;
+}
+.blank {
+  border-bottom: 0.22mm dotted #abc0bf;
+  margin: 3mm 1.5mm 0;
+}
+.sum {
+  padding: 0 4mm;
+  min-height: 10mm;
+  border-bottom: 0.45mm solid var(--green);
+  background: var(--light);
+  color: var(--green);
+}
+.sum b {
+  font-size: 12.5pt;
+}
+.statement {
+  border-right: 0.8mm solid var(--green);
+  padding: 0.7mm 3mm;
+  margin-top: 4mm;
+}
+strong {
+  color: var(--green);
+}
+p {
+  line-height: 1.45;
+  margin: 0.7mm 0;
+  font-size: 11pt;
+}
+.signatures {
+  gap: 9mm;
+  margin-top: 5mm;
+  align-items: flex-start;
+}
+.signatures > div {
+  flex: 1;
+  min-width: 0;
+  border-top: 0.28mm solid #abc3c3;
+  padding: 2.5mm 0.7mm 0;
+  font-size: 10.8pt;
+}
+.signatures strong {
+  margin-left: 2mm;
+}
+.line {
+  margin-top: 9mm;
+  color: var(--muted);
+  font-size: 9.3pt;
+}
+.line i {
+  flex: 1.55;
+  border-bottom: 0.25mm solid #97aaa9;
+  height: 3.2mm;
+}
+.line i:last-child {
+  flex: 1;
+}
+footer {
+  position: absolute;
+  bottom: 8.4mm;
+  left: 12mm;
+  right: 12mm;
+  border-top: 0.28mm solid #a9bfbd;
+  font-size: 9pt;
+  padding-top: 2.4mm;
+  color: var(--muted);
+}
+.invoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4mm;
+}
+figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 2mm;
+  border: 0.25mm solid var(--rule);
+  text-align: center;
+}
+figure img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+figcaption {
+  font-size: 9.5pt;
+  padding-top: 1mm;
+}
+@media screen {
+  body {
+    padding: 12px 0;
+    zoom: var(--scale, 1);
+  }
+  section {
+    box-shadow: 0 2px 12px #153c441c;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  section + section {
+    margin: 0;
+  }
+}

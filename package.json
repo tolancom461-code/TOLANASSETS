@@ -16,6 +16,8 @@
     }
   },
   "scripts": {
+    "db:handover": "node scripts/apply-handover-migration.mjs",
+    "test:handover:db": "node scripts/run-isolated-integration-tests.mjs --handover",
     "db:conversions": "node scripts/apply-conversion-migration.mjs",
     "test:conversions:db": "node scripts/test-conversions-db.mjs",
     "db:security": "node scripts/apply-session-security-migration.mjs",

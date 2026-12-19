@@ -26,13 +26,13 @@ describe('financial period archive scalability and integrity',()=>{
   expect(db.rows().audit_log).toEqual([]);expect(db.rows().archive_documents).toEqual([]);
  });
  it('batches documents without merging identities or altering history',async()=>{
-  const writes:any[]=[];const tx={insert:()=>({values:async(rows:any[])=>writes.push(rows)})};
+  const writes:any[]=[];const tx={select:transactionDatabase({}).select,insert:()=>({values:async(rows:any[])=>writes.push(rows)})};
   const events=Array.from({length:120},(_,i)=>({entityType:'asset' as const,entityId:i+1,eventType:'DEPRECIATION_APPROVE',sourceKey:`period:1:${i}`,newData:{name:`A${i}`}}));
   await archiveEvents(tx,ctx,events);
   expect(writes.map(r=>r.length)).toEqual([50,50,20]);expect(writes.flat()).toHaveLength(120);expect(new Set(writes.flat().map(r=>r.sourceKey)).size).toBe(120);
  });
  it('limits bulk request bytes for larger documents',async()=>{
-  const writes:any[]=[];const tx={insert:()=>({values:async(rows:any[])=>writes.push(rows)})};
+  const writes:any[]=[];const tx={select:transactionDatabase({}).select,insert:()=>({values:async(rows:any[])=>writes.push(rows)})};
   await archiveEvents(tx,ctx,Array.from({length:5},(_,i)=>({entityType:'custody' as const,entityId:i+1,eventType:'TEST',sourceKey:`size:${i}`,newData:{name:'x'.repeat(300_000)}})));
   expect(writes.length).toBeGreaterThan(1);
   expect(writes.flat()).toHaveLength(5);

@@ -15,6 +15,7 @@ import {
 } from "../../drizzle/schema";
 import { TRPCError } from "@trpc/server";
 import { inventoryLifecycle } from "../inventoryLifecycle";
+import { inventoryImagesRouter } from "../inventoryImages";
 
 const inventoryFilters = z.object({
   search: z.string().max(200).optional(),
@@ -284,6 +285,7 @@ const custodyRouter = router({
 });
 
 export const inventoryRouter = router({
+  images: inventoryImagesRouter,
   assets: assetsRouter,
   custody: custodyRouter,
 });

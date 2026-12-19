@@ -22,11 +22,14 @@ import { archiveRouter } from "../archiveRouter";
 import { inventoryTimeline } from "../inventoryTimeline";
 import { inventorySummaryInput } from "../../shared/inventorySummary";
 import { getInventorySummary, getInventorySummaryOptions } from "../inventorySummary";
+import { groupReceipt, receiptEmployees } from "../groupReceipt";
 
 // =============================================
 // الأرشيف
 // =============================================
 const reportsRouter = router({
+  receiptEmployees,
+  groupReceipt,
   summary: operatorProcedure.input(inventorySummaryInput).query(async ({ input }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });

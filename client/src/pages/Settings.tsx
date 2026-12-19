@@ -55,6 +55,7 @@ export default function Settings() {
           {isAdmin && <TabsTrigger value="system_setup" className="rounded-lg text-xs px-4 py-2 gap-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm">
             <Settings2 className="w-3.5 h-3.5" /> الدليل التشغيلي
           </TabsTrigger>}
+          {isAdmin && <TabsTrigger value="documents" className="rounded-lg text-xs px-4 py-2 gap-1.5"><FileText className="w-3.5 h-3.5" /> إعدادات الوثائق</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="locations"><LocationsTab /></TabsContent>
@@ -66,9 +67,32 @@ export default function Settings() {
         {isOwner && <TabsContent value="backup"><BackupTab /></TabsContent>}
         {isOwner && <TabsContent value="branding"><BrandingTab /></TabsContent>}
         {isAdmin && <TabsContent value="system_setup"><OperatingGuidesTab /></TabsContent>}
+        {isAdmin && <TabsContent value="documents"><DocumentSettingsTab /></TabsContent>}
       </Tabs>
     </DashboardLayout>
   );
+}
+
+function DocumentSettingsTab() {
+  const utils = trpc.useUtils();
+  const { data, isLoading, error } = trpc.settings.documents.get.useQuery();
+  const [name, setName] = useState("");
+  useEffect(() => { if (data) setName(data.custodyOfficerName); }, [data]);
+  const update = trpc.settings.documents.update.useMutation({
+    onSuccess: async () => { await utils.settings.documents.get.invalidate(); toast.success("تم حفظ اسم مسؤول العهد"); },
+    onError: error => toast.error(error.message),
+  });
+  return <section dir="rtl" className="max-w-2xl space-y-4">
+    <div><h3 className="text-base font-bold">إعدادات الوثائق</h3><p className="mt-1 text-sm text-muted-foreground">يظهر اسم مسؤول العهد في الوثائق الجديدة. تحتفظ الوثائق الصادرة سابقًا باسم المسؤول وقت إصدارها.</p></div>
+    {error && <p role="alert" className="text-sm text-destructive">تعذر تحميل الإعدادات: {error.message}</p>}
+    <form className="rounded-xl border bg-card p-5 space-y-4" onSubmit={event => { event.preventDefault(); update.mutate({ custodyOfficerName: name }); }}>
+      <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-center">
+        <label htmlFor="custody-officer-name" className="text-sm font-bold">مسؤول العهد</label>
+        <input id="custody-officer-name" autoComplete="off" value={name} maxLength={255} onChange={event => setName(event.target.value)} disabled={isLoading || !!error || update.isPending} className="h-10 w-full rounded-lg border bg-background px-3 text-sm" />
+      </div>
+      <Button type="submit" disabled={isLoading || !!error || update.isPending} className="gap-2">{update.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} حفظ</Button>
+    </form>
+  </section>;
 }
 
 function OperatingGuidesTab() {

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { ReportsExcelButton } from "@/components/ExcelButtons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InventorySummaryReport from "@/components/InventorySummaryReport";
+import GroupReceiptReport from "@/components/GroupReceiptReport";
 import { remainingQuantity } from "@shared/inventoryQuantity";
 
 function formatNumber(val: number): string {
@@ -213,9 +214,10 @@ export default function Reports() {
   return (
     <DashboardLayout title="التقارير" subtitle="تقرير شامل للعهد والأصول">
       <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="gap-4">
-        <TabsList className="w-full sm:w-fit">
+        <TabsList className="w-full h-auto sm:w-fit max-sm:grid max-sm:grid-cols-3 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs">
           <TabsTrigger value="detail">التقارير التفصيلية</TabsTrigger>
           <TabsTrigger value="summary">تقارير الإجماليات</TabsTrigger>
+          <TabsTrigger value="receipt">إقرار استلام جماعي</TabsTrigger>
         </TabsList>
         <TabsContent value="detail" forceMount className="data-[state=inactive]:hidden">
       <div className="space-y-4">
@@ -454,6 +456,9 @@ export default function Reports() {
         </TabsContent>
         <TabsContent value="summary" forceMount className="data-[state=inactive]:hidden">
           <InventorySummaryReport active={activeTab === "summary"} />
+        </TabsContent>
+        <TabsContent value="receipt">
+          <GroupReceiptReport />
         </TabsContent>
       </Tabs>
     </DashboardLayout>

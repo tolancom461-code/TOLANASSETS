@@ -26,6 +26,7 @@ interface ClearanceReportData {
   custody: DepartmentItems[];
   departmentAlternates: Record<string, string>;
   clearanceCode: string;
+  custodyOfficerName?: string;
 }
 
 export function generateClearanceReport(data: ClearanceReportData): string {
@@ -158,7 +159,7 @@ export function generateClearanceReport(data: ClearanceReportData): string {
 
   // بناء بنود التوقيعات
   const signaturesHTML = data.signatures
-    .map(sig => `<td class="sig-cell"><div class="sig-title">${escapeHtml(sig)}</div><div class="sig-line"></div></td>`)
+    .map(sig => `<td class="sig-cell"><div class="sig-title">${escapeHtml(sig)}</div>${/^مس[ؤئ]ول العهد$/.test(sig.trim()) && data.custodyOfficerName ? `<div>اسم مسؤول العهد: ${escapeHtml(data.custodyOfficerName)}</div>` : ""}<div class="sig-line"></div></td>`)
     .join("");
 
   // بناء بنود البراءة

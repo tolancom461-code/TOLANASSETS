@@ -6,6 +6,7 @@ import { getDb } from "./db";
 import { assets, custodyItems, employees, departments, branches, locations, auditLog, archiveDocuments, inventoryApprovalNumbers, financialClassifications } from "../drizzle/schema";
 import { allocateEntityCode } from "./numbering";
 import { historyAudit } from "./history";
+import { handoverProcedure } from "./handover";
 
 const fields = z.object({
   classificationId: z.number().int().positive().nullish(),
@@ -38,16 +39,19 @@ export async function validateDraftAssignment(tx: any, row: any, complete = fals
     assignment.locationName = location.name;
   }
   if (row.departmentId) {
-    const [department] = await tx.select({ id: departments.id, name: departments.name, locationId: branches.locationId }).from(departments)
+    const [department] = await tx.select({ id: departments.id, name: departments.name, locationId: branches.locationId, branchName: branches.name }).from(departments)
       .leftJoin(branches, eq(departments.branchId, branches.id)).where(eq(departments.id, row.departmentId)).limit(1);
     if (!department || (row.locationId && department.locationId !== row.locationId))
       throw new TRPCError({ code: "BAD_REQUEST", message: "القسم لا يتبع الموقع المختار" });
     assignment.departmentName = department.name;
+    assignment.branchName = department.branchName;
   }
   if (row.assignedTo) {
     const [employee] = await tx.select().from(employees).where(eq(employees.id, row.assignedTo)).limit(1);
     if (!employee) throw new TRPCError({ code: "BAD_REQUEST", message: "الموظف غير موجود" });
     assignment.employeeName = employee.fullName;
+    assignment.nationalId = employee.nationalId ?? null;
+    assignment.fingerprintId = employee.fingerprintId ?? null;
   }
   return assignment;
 }
@@ -88,6 +92,7 @@ export function inventoryLifecycle(kind: "asset" | "custody") {
   };
 
   return {
+    handover: handoverProcedure(kind),
     create: operatorProcedure.input(inputSchema).mutation(async ({ input, ctx }) => {
       const db = await database();
       return db.transaction(async tx => {

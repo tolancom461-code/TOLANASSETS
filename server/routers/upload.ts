@@ -63,7 +63,7 @@ export const uploadRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "هذه الصلاحية متاحة لمسؤول النظام فقط" });
       }
       // التحقق من حجم الصورة
-      const sizeInBytes = (input.base64.length * 3) / 4;
+      const sizeInBytes = Buffer.byteLength(input.base64.replace(/^data:image\/\w+;base64,/, ""), "base64");
       if (sizeInBytes > MAX_IMAGE_SIZE) {
         throw new TRPCError({
           code: "PAYLOAD_TOO_LARGE",
