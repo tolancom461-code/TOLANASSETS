@@ -8,6 +8,8 @@
   -webkit-print-color-adjust: exact;
 }
 :root {
+  --sheet-width: 210mm;
+  --sheet-height: 296mm;
   --green: #08685e;
   --muted: #475e69;
   --rule: #cbdad9;
@@ -25,8 +27,8 @@ body {
 }
 section {
   position: relative;
-  width: 210mm;
-  height: 296mm;
+  width: var(--sheet-width);
+  height: var(--sheet-height);
   margin: 0 auto;
   padding: 10mm 12mm;
   background: white;
@@ -279,10 +281,28 @@ figcaption {
   }
 }
 @media print {
+  /* Anchor the printable viewport on the left even when the browser scales an RTL page. */
+  html {
+    direction: ltr;
+    width: 100vw;
+  }
   body {
+    direction: rtl;
     background: white;
+    /* Fit the measured sheets to the printable area, allowing for rounding.
+       Older browsers without CSS length division use a conservative scale. */
+    zoom: 0.92;
+    zoom: min(
+      1,
+      calc(99vw / var(--sheet-width)),
+      calc(99vh / var(--sheet-height))
+    );
+  }
+  section,
+  footer {
+    break-inside: avoid;
   }
   section + section {
-    margin: 0;
+    margin-top: 0;
   }
 }
